@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Лидерборд - Кликер{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="text-center mb-4">
+                        <i class="bi bi-trophy"></i> Лидерборд
+                        <small class="text-muted fs-6">Топ-10 игроков</small>
+                    </h2>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-dark">
+                                <tr>
+                                    <th>#</th>
+                                    <th>Игрок</th>
+                                    <th>Кликов</th>
+                                    <th>Присоединился</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for user in top_users %}
+                                <tr>
+                                    <td>
+                                        {% if loop.index == 1 %}
+                                            🥇 1
+                                        {% elif loop.index == 2 %}
+                                            🥈 2
+                                        {% elif loop.index == 3 %}
+                                            🥉 3
+                                        {% else %}
+                                            {{ loop.index }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <i class="bi bi-person-circle"></i>
+                                        {{ user.username }}
+                                        {% if user.id == current_user.id %}
+                                            <span class="badge bg-primary">Вы</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <strong>{{ "{:,}".format(user.total_clicks).replace(',', ' ') }}</strong>
+                                    </td>
+                                    <td>{{ user.created_at.strftime('%d.%m.%Y') if user.created_at else '—' }}</td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">
+                                        Пока нет зарегистрированных игроков
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    
+                    {% if current_user.is_authenticated %}
+                    <div class="alert alert-info mt-3 text-center">
+                        <i class="bi bi-graph-up"></i>
+                        Ваше место: 
+                        <strong>
+                            {% set position = top_users|map(attribute='id')|list %}
+                            {% if current_user.id in position %}
+                                {{ position.index(current_user.id) + 1 }}
+                            {% else %}
+                                > 10
+                            {% endif %}
+                        </strong>
+                        | Всего кликов: <strong>{{ "{:,}".format(current_user.total_clicks).replace(',', ' ') }}</strong>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-warning text-center mt-3">
+                        <i class="bi bi-person"></i>
+                        <a href="/login">Войдите</a> или <a href="/register">зарегистрируйтесь</a>, чтобы попасть в лидерборд!
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

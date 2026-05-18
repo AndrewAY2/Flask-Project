@@ -1,0 +1,461 @@
+{% extends "base.html" %}
+
+{% block title %}Магазин - Кликер{% endblock %}
+
+{% block extra_css %}
+<style>
+    .shop-card {
+        transition: transform 0.3s, box-shadow 0.3s;
+        border: none;
+        border-radius: 15px;
+        overflow: hidden;
+        height: 100%;
+    }
+    
+    .shop-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    
+    .shop-card.disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+    
+    .shop-card.disabled:hover {
+        transform: none;
+    }
+    
+    .upgrade-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+    }
+    
+    .price-tag {
+        font-size: 1.5rem;
+        font-weight: bold;
+        color: #ff2f00;
+    }
+    
+    .owned-badge {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        background: rgba(0,0,0,0.7);
+        color: white;
+        padding: 5px 10px;
+        border-radius: 20px;
+        font-size: 0.8rem;
+    }
+    
+    .total-clicks {
+        background: linear-gradient(135deg, #0095ff 0%, #ff2f00 90%);
+        color: white;
+        border-radius: 15px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .purchase-feedback {
+        position: fixed;
+        top: 20%;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 9999;
+        animation: slideDown 0.5s ease-out;
+    }
+    
+    @keyframes slideDown {
+        from {
+            top: 0%;
+            opacity: 0;
+        }
+        to {
+            top: 20%;
+            opacity: 1;
+        }
+    }
+    
+    .upgrade-level {
+        font-size: 0.9rem;
+        color: #0095ff;
+        font-weight: bold;
+    }
+    
+    .bonus-info {
+        font-size: 1.2rem;
+        font-weight: bold;
+        color: #28a745;
+    }
+    
+    .bg-preview {
+        width: 100%;
+        height: 100px;
+        background: linear-gradient(135deg, #0095ff 0%, #ff2f00 90%);
+        border-radius: 10px;
+        margin-bottom: 10px;
+        background-size: cover;
+        background-position: center;
+    }
+
+    .btn-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Показываем уведомление о покупке -->
+    {% if session.purchase_message %}
+    <div class="purchase-feedback alert alert-{{ session.purchase_type }} alert-dismissible fade show" role="alert">
+        <i class="bi bi-{{ session.purchase_icon }}"></i> {{ session.purchase_message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% set _ = session.pop('purchase_message', None) %}
+    {% set _ = session.pop('purchase_type', None) %}
+    {% set _ = session.pop('purchase_icon', None) %}
+    {% endif %}
+
+    <div class="row">
+        <div class="col-12">
+            <!-- Информация о кликах -->
+            <div class="total-clicks text-center">
+                <h3 class="mb-2">
+                    <i class="bi bi-coin"></i> Ваши клики
+                </h3>
+                <div class="display-4 fw-bold">
+                    {{ "{:,}".format(total_clicks).replace(',', ' ') }}
+                </div>
+                <p class="mb-0 mt-2">
+                    <small>💪 Сила клика: <strong>{{ click_power }}</strong></small>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-12">
+            <h2 class="text-center text-white mb-4">
+                <i class="bi bi-shop"></i> Магазин улучшений
+            </h2>
+            <p class="text-center text-white-50">
+                Тратьте клики на улучшения! Цены удваиваются с каждым уровнем
+            </p>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Улучшение 1: Базовая сила клика -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card shop-card">
+                <div class="card-body text-center position-relative">
+                    {% if upgrades.base_power.quantity > 0 %}
+                    <div class="owned-badge">
+                        <i class="bi bi-check-circle"></i> {{ upgrades.base_power.quantity }} шт.
+                    </div>
+                    {% endif %}
+
+                    <div class="upgrade-icon">
+                        <i class="bi bi-fist"></i>
+                    </div>
+                    <h4 class="card-title">💪 Базовая сила</h4>
+                    <p class="text-muted">Увеличивает базовую силу каждого клика на +1</p>
+
+                    <div class="mb-3">
+                        <div class="bonus-info">
+                            Сейчас: +{{ 1 + upgrades.base_power.quantity }}
+                        </div>
+                        <div class="upgrade-level">
+                            Уровень: {{ upgrades.base_power.quantity }}
+                        </div>
+                        {% if upgrades.base_power.quantity > 0 %}
+                        <div class="small text-muted mt-1">
+                            Следующий уровень: +{{ 2 + upgrades.base_power.quantity }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="price-tag">
+                        {{ "{:,}".format(upgrades.base_power.price).replace(',', ' ') }} кликов
+                    </div>
+
+                    <form action="/buy" method="POST" class="mt-3">
+                        <input type="hidden" name="upgrade" value="base_power">
+                        <button type="submit" class="btn btn-primary w-100"
+                                {% if total_clicks < upgrades.base_power.price %}disabled{% endif %}>
+                            <i class="bi bi-cart-plus"></i> Купить
+                        </button>
+                    </form>
+                    {% if total_clicks < upgrades.base_power.price %}
+                    <small class="text-danger d-block mt-2">
+                        ⚡ Нужно ещё {{ "{:,}".format(upgrades.base_power.price - total_clicks).replace(',', ' ') }} кликов
+                    </small>
+                    {% else %}
+                    <small class="text-success d-block mt-2">
+                        ✅ Можно купить!
+                    </small>
+                    {% endif %}
+
+                    {% if upgrades.base_power.quantity > 0 %}
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-info-circle"></i> Следующий уровень: {{ "{:,}".format(upgrades.base_power.price * 2).replace(',', ' ') }} кликов
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Улучшение 2: Множитель -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card shop-card">
+                <div class="card-body text-center position-relative">
+                    {% if upgrades.multiplayer.quantity > 0 %}
+                    <div class="owned-badge">
+                        <i class="bi bi-check-circle"></i> {{ upgrades.multiplayer.quantity }} шт.
+                    </div>
+                    {% endif %}
+
+                    <div class="upgrade-icon">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </div>
+                    <h4 class="card-title">⚡ Множитель</h4>
+                    <p class="text-muted">Увеличивает множитель силы клика на +1</p>
+
+                    <div class="mb-3">
+                        <div class="bonus-info">
+                            Сейчас: ×{{ 1 + upgrades.multiplayer.quantity }}
+                        </div>
+                        <div class="upgrade-level">
+                            Уровень: {{ upgrades.multiplayer.quantity }}
+                        </div>
+                        {% if upgrades.multiplayer.quantity > 0 %}
+                        <div class="small text-muted mt-1">
+                            Следующий уровень: ×{{ 2 + upgrades.multiplayer.quantity }}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="price-tag">
+                        {{ "{:,}".format(upgrades.multiplayer.price).replace(',', ' ') }} кликов
+                    </div>
+
+                    <form action="/buy" method="POST" class="mt-3">
+                        <input type="hidden" name="upgrade" value="multiplayer">
+                        <button type="submit" class="btn btn-primary w-100"
+                                {% if total_clicks < upgrades.multiplayer.price %}disabled{% endif %}>
+                            <i class="bi bi-cart-plus"></i> Купить
+                        </button>
+                    </form>
+                    {% if total_clicks < upgrades.multiplayer.price %}
+                    <small class="text-danger d-block mt-2">
+                        ⚡ Нужно ещё {{ "{:,}".format(upgrades.multiplayer.price - total_clicks).replace(',', ' ') }} кликов
+                    </small>
+                    {% else %}
+                    <small class="text-success d-block mt-2">
+                        ✅ Можно купить!
+                    </small>
+                    {% endif %}
+
+                    {% if upgrades.multiplayer.quantity > 0 %}
+                    <div class="small text-muted mt-2">
+                        <i class="bi bi-info-circle"></i> Следующий уровень: {{ "{:,}".format(upgrades.multiplayer.price * 2).replace(',', ' ') }} кликов
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Улучшение 3: Свой фон -->
+        <div class="col-md-6 col-lg-4">
+            <div class="card shop-card">
+                <div class="card-body text-center position-relative">
+                    {% if background_quantity > 0 %}
+                    <div class="owned-badge">
+                        <i class="bi bi-check-circle"></i> Уровень {{ background_quantity }}
+                    </div>
+                    {% endif %}
+
+                    <div class="upgrade-icon">
+                        <i class="bi bi-image"></i>
+                    </div>
+                    <h4 class="card-title">🖼️ Свой фон</h4>
+                    <p class="text-muted">Загрузите свою картинку для фона страницы</p>
+
+                    <div class="mb-3">
+                        <div class="bg-preview" {% if background_image %}style="background-image: url('{{ background_image }}'); background-size: cover; background-position: center;"{% endif %}>
+                            {% if not background_image %}
+                            <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+                                <small>Превью фона</small>
+                            </div>
+                            {% endif %}
+                        </div>
+                        <div class="upgrade-level mt-2">
+                            {% if background_quantity == 0 %}
+                                ❌ Не куплено
+                            {% elif not can_change_background and background_image %}
+                                🔒 Фон зафиксирован (нужен уровень {{ background_quantity + 1 }})
+                            {% elif can_change_background and background_image %}
+                                ✅ Можно сменить фон
+                            {% elif can_change_background and not background_image %}
+                                ✅ Готов к загрузке
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="price-tag">
+                        {{ "{:,}".format(background_price).replace(',', ' ') }} кликов
+                    </div>
+
+                    {% if background_quantity == 0 %}
+                        <!-- Первая покупка -->
+                        <form action="/buy" method="POST" class="mt-3">
+                            <input type="hidden" name="upgrade" value="background">
+                            <button type="submit" class="btn btn-primary w-100"
+                                    {% if total_clicks < background_price %}disabled{% endif %}>
+                                <i class="bi bi-cart-plus"></i> Купить фон (уровень 1)
+                            </button>
+                        </form>
+                        {% if total_clicks < background_price %}
+                        <small class="text-danger d-block mt-2">
+                            ⚡ Нужно ещё {{ "{:,}".format(background_price - total_clicks).replace(',', ' ') }} кликов
+                        </small>
+                        {% else %}
+                        <small class="text-success d-block mt-2">
+                            ✅ Можно купить!
+                        </small>
+                        {% endif %}
+                    {% elif can_change_background %}
+                        <!-- Можно загружать фон -->
+                        <form action="/upload_background" method="POST" enctype="multipart/form-data" class="mt-3">
+                            <div class="mb-2">
+                                <input type="file" name="background_image" class="form-control form-control-sm" accept="image/*" required>
+                            </div>
+                            <button type="submit" class="btn btn-success w-100">
+                                <i class="bi bi-upload"></i>
+                                {% if background_image %}Сменить фон{% else %}Загрузить фон{% endif %}
+                            </button>
+                        </form>
+
+                        <!-- Кнопка покупки следующего уровня -->
+                        <div class="mt-2">
+                            <form action="/buy" method="POST">
+                                <input type="hidden" name="upgrade" value="background">
+                                <button type="submit" class="btn btn-outline-primary w-100 btn-sm"
+                                        {% if total_clicks < background_price %}disabled{% endif %}>
+                                    <i class="bi bi-cart-plus"></i> Купить уровень {{ background_quantity + 1 }}
+                                </button>
+                            </form>
+                            {% if total_clicks < background_price %}
+                            <small class="text-danger d-block mt-1">
+                                ⚡ Нужно ещё {{ "{:,}".format(background_price - total_clicks).replace(',', ' ') }} кликов
+                            </small>
+                            {% else %}
+                            <small class="text-success d-block mt-1">
+                                ✅ Можно купить!
+                            </small>
+                            {% endif %}
+                        </div>
+                    {% else %}
+                        <!-- Фон заблокирован, нужно покупать следующий уровень -->
+                        <div class="alert alert-warning mt-3 small">
+                            <i class="bi bi-lock-fill"></i> Фон зафиксирован! Купите уровень {{ background_quantity + 1 }}
+                        </div>
+                        <form action="/buy" method="POST" class="mt-2">
+                            <input type="hidden" name="upgrade" value="background">
+                            <button type="submit" class="btn btn-primary w-100"
+                                    {% if total_clicks < background_price %}disabled{% endif %}>
+                                <i class="bi bi-cart-plus"></i> Купить уровень {{ background_quantity + 1 }} ({{ "{:,}".format(background_price).replace(',', ' ') }} кликов)
+                            </button>
+                        </form>
+                        {% if total_clicks < background_price %}
+                        <small class="text-danger d-block mt-1">
+                            ⚡ Нужно ещё {{ "{:,}".format(background_price - total_clicks).replace(',', ' ') }} кликов
+                        </small>
+                        {% else %}
+                        <small class="text-success d-block mt-1">
+                            ✅ Можно купить!
+                        </small>
+                        {% endif %}
+                    {% endif %}
+
+                    <!-- Кнопка сброса фона -->
+                    {% if background_image %}
+                    <div class="mt-2">
+                        <a href="/reset_background" class="btn btn-outline-secondary w-100 btn-sm">
+                            <i class="bi bi-arrow-repeat"></i> Сбросить фон
+                        </a>
+                    </div>
+                    {% endif %}
+
+                    <!-- Информация о следующей цене -->
+                    {% if background_quantity > 0 %}
+                    <div class="mt-3 small text-muted">
+                        <i class="bi bi-info-circle"></i> Уровень {{ background_quantity + 1 }} будет стоить {{ "{:,}".format(background_price * 2).replace(',', ' ') }} кликов
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Секция со статистикой улучшений -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card bg-dark text-white">
+                <div class="card-body">
+                    <h5 class="card-title text-center">
+                        <i class="bi bi-graph-up"></i> Ваши улучшения
+                    </h5>
+                    <div class="row text-center mt-3">
+                        <div class="col-4">
+                            <i class="bi bi-fist fs-1"></i>
+                            <div class="fs-3">{{ upgrades.base_power.quantity }}</div>
+                            <small>Базовая сила</small>
+                            <div class="small">+{{ upgrades.base_power.quantity }} к базе</div>
+                        </div>
+                        <div class="col-4">
+                            <i class="bi bi-arrow-repeat fs-1"></i>
+                            <div class="fs-3">{{ upgrades.multiplayer.quantity }}</div>
+                            <small>Множитель</small>
+                            <div class="small">×{{ 1 + upgrades.multiplayer.quantity }}</div>
+                        </div>
+                        <div class="col-4">
+                            <i class="bi bi-image fs-1"></i>
+                            <div class="fs-3">{% if background_quantity > 0 %}{{ background_quantity }}{% else %}0{% endif %}</div>
+                            <small>Свой фон</small>
+                            <div class="small">
+                                {% if background_quantity > 0 %}
+                                    {% if background_image %}✅ активен{% else %}⏳ не загружен{% endif %}
+                                {% else %}
+                                    не куплен
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-center mt-3">
+                        <hr>
+                        <h5>📊 Итоговая сила клика</h5>
+                        <div class="display-6">
+                            (1 + {{ upgrades.base_power.quantity }}) × (1 + {{ upgrades.multiplayer.quantity }}) = 
+                            <strong class="text-warning">{{ click_power }}</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Автоматическое скрытие уведомлений через 3 секунды
+    setTimeout(function() {
+        const alerts = document.querySelectorAll('.alert');
+        alerts.forEach(function(alert) {
+            const bsAlert = new bootstrap.Alert(alert);
+            bsAlert.close();
+        });
+    }, 3000);
+</script>
+{% endblock %}

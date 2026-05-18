@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Кликер - счётчик нажатий{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card clicker-card">
+                <div class="card-body text-center p-5">
+                    <h1 class="card-title mb-4">
+                        Кликер
+                    </h1>
+
+                    <!-- Отображение счётчика -->
+                    <div class="counter-display">
+                        {{ counter }}
+                    </div>
+
+                    <!-- Определение чётности/нечётности -->
+                    <div class="mb-4">
+                        {% if counter % 2 == 0 %}
+                            <div class="alert alert-info" role="alert">
+                                <i class="bi bi-check-circle-fill"></i>
+                                <strong>{{ counter }}</strong> - чётное число 🟢
+                            </div>
+                        {% else %}
+                            <div class="alert alert-danger" role="alert">
+                                <i class="bi bi-exclamation-triangle-fill"></i>
+                                <strong>{{ counter }}</strong> - нечётное число 🔴
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Форма с кнопкой для увеличения счётчика -->
+                    <form action="/increment" method="POST">
+                        <button type="submit" class="btn-clicker w-100">
+                            <i class="bi bi-hand-index-thumb"></i> Жми меня! 🎯
+                        </button>
+                    </form>
+
+                    <!-- Дополнительная информация -->
+                    <div class="mt-4">
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i>
+                            Нажми на кнопку, чтобы увеличить счётчик
+                        </small>
+                    </div>
+                    <!-- Добавьте после статистики -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="border rounded p-3 bg-light">
+                                <small class="text-muted">💪 Сила клика</small>
+                                <h4 class="mb-0">{{ click_power }}x</h4>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Добавляем небольшую анимацию при отправке формы
+    document.querySelector('form').addEventListener('submit', function() {
+        const button = document.querySelector('.btn-clicker');
+        button.innerHTML = '<i class="bi bi-hourglass-split"></i> Загрузка...';
+        button.disabled = true;
+    });
+</script>
+{% endblock %}
